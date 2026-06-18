@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초현실 인생 역전 시뮬레이터</title>
+    <style>
+        body {
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background-color: #1e293b;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #38bdf8;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+        .status-board {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background-color: #334155;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .card h3 { margin: 0 0 5px 0; font-size: 0.9rem; color: #cbd5e1; }
+        .card p { margin: 0; font-size: 1.4rem; font-weight: bold; }
+        
+        /* 차트 영역 */
+        .chart-container {
+            height: 150px;
+            background-color: #0f172a;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            padding: 10px;
+            gap: 2px;
+        }
+        .bar {
+            flex: 1;
+            background-color: #38bdf8;
+            min-height: 2px;
+            transition: height 0.1s ease;
+        }
+        .bar.up { background-color: #ef4444; }
+        .bar.down { background-color: #3b82f6; }
+
+        .price-display {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .up-text { color: #ef4444; }
+        .down-text { color: #3b82f6; }
+
+        /* 제어 버튼 */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-buy { background-color: #ef4444; color: white; }
+        .btn-buy:hover { background-color: #dc2626; }
+        .btn-sell { background-color: #3b82f6; color: white; }
+        .btn-sell:hover { background-color: #2563eb; }
+        .btn-full {
+            grid-column: span 2;
+            background-color: #475569;
+            color: white;
+            font-size: 0.9rem;
+            padding: 8px;
+        }
+
+        /* 뉴스/로그 영역 */
+        .log-container {
+            background-color: #0f172a;
+            padding: 10px;
+            border-radius: 8px;
+            height: 120px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .log-entry { margin-bottom: 5px; border-bottom: 1px solid #1e293b; padding-bottom: 5px; }
+        .log-alert { color: #f59e0b; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 한강 백시트 시뮬레이터</h1>
+    <div class="subtitle">실시간 가상 자산 '도지플래시코인' 변동 시뮬레이터</div>
+
+    <div class="status-board">
+        <div class="card">
+            <h3>보유 현금</h3>
+            <p id="cash">1,000,000 원</p>
+        </div>
+        <div class="card">
+            <h3>보유 수량 (평단가)</h3>
+            <p id="assets">0 주 (0원)</p>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+            <h3>총 평가 자산 (수익률)</h3>
+            <p id="total-wealth" style="color: #4ade80;">1,000,000 원 (0%)</p>
+        </div>
+    </div>
+
+    <!-- 미니 차트 및 시세 -->
+    <div class="price-display id="price-box" class="up-text">
+        현재가: <span id="current-price">10,000</span>원 
+        <span id="fluctuation" style="font-size: 1rem;">(0%)</span>
+    </div>
+    <div class="chart-container" id="chart">
+        <!-- 자바스크립트로 막대바가 동적 생성됩니다 -->
+    </div>
+
+    <!-- 조작 버튼 -->
+    <div class="controls">
+        <button class="btn-buy" onclick="buyAsset()">풀매수 (All In)</button>
+        <button class="btn-sell" onclick="sellAsset()">풀매도 (All Out)</button>
+        <button class="btn-full" onclick="nextDay()">🚨 눈물의 손절/익절하고 다음 판 (리셋)</button>
+    </div>
+
+    <!-- 뉴스 속보 텍스트 리스트 -->
+    <div class="log-container" id="logs">
+        <div class="log-entry">👉 시스템: 게임이 시작되었습니다. 풀매수 타이밍을 노리세요!</div>
+    </div>
+</div>
+
+<script>
+    // 게임 상태 변수
+    let cash = 1000000;
+    let holdings = 0;
+    let avgPrice = 0;
+    let currentPrice = 10000;
+    let lastPrice = 10000;
+    let priceHistory = Array(30).fill(10000);
+
+    // 가짜 뉴스 소스
+    const newsTemplates = [
+        { text: "🔥 화성 갈끄니까! 일론 머스크, 해당 코인 결제 도입 전격 시사!", 그라데이션: 20 },
+        { text: "📉 정부, 가상자산 전면 규제 검토에 시장 공포 확산", 그라데이션: -15 },
+        { text: "🐳 고래 계좌에서 1조 원 상당의 물량 거래소로 이동 완료", 그라데이션: -8 },
+        { text: "🚀 유명 유튜버 '이 코인 무조건 10배 간다' 방송 후 매수세 폭발", 그라데이션: 12 },
+        { text: "❌ 개발자 먹튀(러그풀) 의혹 제기, 커뮤니티 대혼란", 그라데이션: -35 },
+        { text: "💎 대형 거래소 '바이낸스' 깜짝 상장 초읽기 소식", 그라데이션: 40 }
+    ];
+
+    // 초기 차트 그리기
+    const chartContainer = document.getElementById('chart');
+    function initChart() {
+        chartContainer.innerHTML = '';
+        priceHistory.forEach(() => {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            bar.style.height = '50%';
+            chartContainer.appendChild(bar);
+        });
+    }
+
+    // 화면 업데이트
+    function updateUI() {
+        document.getElementById('cash').innerText = cash.toLocaleString() + " 원";
+        document.getElementById('assets').innerText = `${holdings.toFixed(4)} 주 (${avgPrice.toLocaleString()}원)`;
+        
+        // 총 자산 계산
+        let currentWealth = cash + (holdings * currentPrice);
+        let profitRate = ((currentWealth - 1000000) / 1000000 * 100).toFixed(2);
+        
+        const wealthEl = document.getElementById('total-wealth');
+        wealthEl.innerText = `${Math.floor(currentWealth).toLocaleString()} 원 (${profitRate}%)`;
+        wealthEl.style.color = profitRate >= 0 ? '#4ade80' : '#f87171';
+
+        // 현재가 표시
+        const priceEl = document.getElementById('current-price');
+        const flucEl = document.getElementById('fluctuation');
+        priceEl.innerText = Math.floor(currentPrice).toLocaleString();
+        
+        let changeRate = ((currentPrice - lastPrice) / lastPrice * 100).toFixed(2);
+        if (changeRate >= 0) {
+            priceEl.className = 'up-text';
+            flucEl.innerText = `(▲${changeRate}%)`;
+            flucEl.className = 'up-text';
+        } else {
+            priceEl.className = 'down-text';
+            flucEl.innerText = `(▼${Math.abs(changeRate)}%)`;
+            flucEl.className = 'down-text';
+        }
+
+        // 차트 갱신
+        const bars = chartContainer.getElementsByClassName('bar');
+        const maxPrice = Math.max(...priceHistory) * 1.1;
+        const minPrice = Math.min(...priceHistory) * 0.9;
+        
+        priceHistory.forEach((p, i) => {
+            if(bars[i]) {
+                let heightPercent = ((p - minPrice) / (maxPrice - minPrice)) * 100;
+                bars[i].style.height = `${Math.max(5, heightPercent)}%`;
+                
+                // 이전 데이터와 비교해 색상 변경
+                if (i > 0) {
+                    bars[i].className = priceHistory[i] >= priceHistory[i-1] ? 'bar up' : 'bar down';
+                }
+            }
+        });
+    }
+
+    // 주가 변동 로직 (매 0.5초마다 실행)
+    function tick() {
+        lastPrice = currentPrice;
+        
+        // 일반 변동 (-7% ~ +7%)
+        let changePercent = (Math.random() * 14 - 7) / 100;
+        
+        // 5% 확률로 대박 뉴스 억까 발생
+        if (Math.random() < 0.05) {
+            let randomNews = newsTemplates[Math.floor(Math.random() * newsTemplates.length)];
+            changePercent = randomNews.그라데이션 / 100;
+            addLog(`📢 속보: ${randomNews.text}`, true);
+        }
+
+        currentPrice = Math.max(100, currentPrice * (1 + changePercent)); // 하한가 100원
+        
+        // 히스토리 관리
+        priceHistory.shift();
+        priceHistory.push(currentPrice);
+
+        updateUI();
+    }
+
+    // 매수
+    function buyAsset() {
+        if (cash <= 0) {
+            addLog("❌ 잔액이 부족합니다. (이미 영끌 상태입니다)");
+            return;
+        }
+        let newHoldings = cash / currentPrice;
+        avgPrice = Math.floor(((holdings * avgPrice) + (cash)) / (holdings + newHoldings));
+        holdings += newHoldings;
+        cash = 0;
+        addLog(`🔴 [풀매수 성공] 평단가: ${avgPrice.toLocaleString()}원에 전액 매수했습니다.`);
+        updateUI();
+    }
+
+    // 매도
+    function sellAsset() {
+        if (holdings <= 0) {
+            addLog("❌ 매도할 주식이 없습니다.");
+            return;
+        }
+        let revenue = holdings * currentPrice;
+        cash += revenue;
+        addLog(`🔵 [풀매도 성공] ${Math.floor(revenue).toLocaleString()}원 원화 복귀!`);
+        holdings = 0;
+        avgPrice = 0;
+        updateUI();
+    }
+
+    // 로그 추가
+    function addLog(message, isAlert = false) {
+        const logsContainer = document.getElementById('logs');
+        const entry = document.createElement('div');
+        entry.className = isAlert ? 'log-entry log-alert' : 'log-entry';
+        entry.innerText = message;
+        logsContainer.insertBefore(entry, logsContainer.firstChild);
+    }
+
+    // 초기화 버튼
+    function nextDay() {
+        cash = 1000000;
+        holdings = 0;
+        avgPrice = 0;
+        currentPrice = 10000;
+        lastPrice = 10000;
+        priceHistory = Array(30).fill(10000);
+        initChart();
+        addLog("♻️ 자산이 1,000,000원으로 초기화되었습니다. 새 삶을 시작합니다!");
+        updateUI();
+    }
+
+    // 시스템 기동
+    initChart();
+    setInterval(tick, 500);
+</script>
+
+</body>
+</html>
